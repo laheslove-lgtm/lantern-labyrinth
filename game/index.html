@@ -1,0 +1,33 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Lantern Labyrinth</title>
+<style>body{margin:0;background:#0b1020;color:#e8ecff;font-family:system-ui;text-align:center}h1{margin:14px 0 4px;font-size:34px;letter-spacing:2px}.hud{font-size:18px;margin:8px}canvas{background:#131a33;border:3px solid #ffd166;border-radius:10px;max-width:94vw}button{background:#ffd166;border:0;padding:10px 18px;border-radius:8px;font-size:16px;cursor:pointer;margin:6px}.pad button{width:58px;height:48px}</style></head>
+<body><h1>🏮 Lantern Labyrinth</h1><div>Carry your lantern to the golden gate. The map fills in as you explore.</div>
+<div class="hud">Level <b id="lv">1</b> · Time <b id="tm">0.0</b>s · Steps <b id="st">0</b> · Keys <b id="ky">0</b>/1 <button onclick="newGame(level)">↻ Restart</button></div>
+<canvas id="c" width="640" height="640"></canvas>
+<div class="pad"><button onclick="move(0,-1)">↑</button><br><button onclick="move(-1,0)">←</button><button onclick="move(0,1)">↓</button><button onclick="move(1,0)">→</button></div>
+<p>Arrow keys / WASD to move. Find the 🔑, then reach the 🚪 gate.</p>
+<script>
+const cv=document.getElementById('c'),x=cv.getContext('2d');let level=1,N,grid,px,py,seen,steps,keys,keyPos,t0,timer,playing;
+function gen(n){N=n;grid=Array.from({length:N},()=>Array(N).fill(1));const st=[[1,1]];grid[1][1]=0;
+while(st.length){const[cx,cy]=st[st.length-1];const d=[[2,0],[-2,0],[0,2],[0,-2]].filter(([a,b])=>cx+a>0&&cy+b>0&&cx+a<N-1&&cy+b<N-1&&grid[cy+b][cx+a]);
+if(!d.length){st.pop();continue}const[a,b]=d[Math.random()*d.length|0];grid[cy+b/2][cx+a/2]=0;grid[cy+b][cx+a]=0;st.push([cx+a,cy+b])}
+for(let i=0;i<N;i++){const a=1+(Math.random()*(N-2)|0),b=1+(Math.random()*(N-2)|0);if((a+b)%2)grid[b][a]=0}}
+function newGame(lv){level=lv;gen(15+lv*4);px=py=1;steps=0;keys=0;seen=Array.from({length:N},()=>Array(N).fill(0));
+do{keyPos=[1+Math.random()*(N-2)|0,1+Math.random()*(N-2)|0]}while(grid[keyPos[1]][keyPos[0]]||(keyPos[0]<N/2&&keyPos[1]<N/2));
+t0=Date.now();playing=true;clearInterval(timer);timer=setInterval(draw,100);draw()}
+function reveal(){for(let j=-2;j<=2;j++)for(let i=-2;i<=2;i++){const a=px+i,b=py+j;if(a>=0&&b>=0&&a<N&&b<N&&Math.abs(i)+Math.abs(j)<=3)seen[b][a]=1}}
+function draw(){reveal();const s=640/N;x.clearRect(0,0,640,640);
+for(let j=0;j<N;j++)for(let i=0;i<N;i++){if(!seen[j][i]){x.fillStyle=grid[j][i]?'#1c2752':'#101736'}else x.fillStyle=grid[j][i]?'#3a4c96':'#e6ecff';x.fillRect(i*s,j*s,s-1,s-1)}
+x.font=s*.8+'px serif';x.textAlign='center';
+if(seen[N-2][N-2])x.fillText('🚪',(N-1.5)*s,(N-1.2)*s);
+if(!keys&&seen[keyPos[1]][keyPos[0]])x.fillText('🔑',(keyPos[0]+.5)*s,(keyPos[1]+.85)*s);
+const g=x.createRadialGradient((px+.5)*s,(py+.5)*s,4,(px+.5)*s,(py+.5)*s,s*3);g.addColorStop(0,'rgba(255,209,102,.55)');g.addColorStop(1,'rgba(255,209,102,0)');
+x.fillStyle=g;x.fillRect(0,0,640,640);x.fillText('🧭',(px+.5)*s,(py+.85)*s);
+document.getElementById('lv').textContent=level;document.getElementById('st').textContent=steps;document.getElementById('ky').textContent=keys;
+document.getElementById('tm').textContent=playing?((Date.now()-t0)/1000).toFixed(1):document.getElementById('tm').textContent}
+function move(a,b){if(!playing)return;const nx=px+a,ny=py+b;if(grid[ny]&&grid[ny][nx]===0){px=nx;py=ny;steps++;
+if(!keys&&px===keyPos[0]&&py===keyPos[1])keys=1;
+if(px===N-2&&py===N-2){if(keys){playing=false;clearInterval(timer);draw();setTimeout(()=>{alert('🎉 Level '+level+' cleared in '+steps+' steps!');newGame(level+1)},50)}else alert('The gate is locked — find the 🔑 first!')}}
+draw()}
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(k==='arrowup'||k==='w')move(0,-1);if(k==='arrowdown'||k==='s')move(0,1);if(k==='arrowleft'||k==='a')move(-1,0);if(k==='arrowright'||k==='d')move(1,0);if(k.startsWith('arrow'))e.preventDefault()});
+newGame(1);
+</script></body></html>
